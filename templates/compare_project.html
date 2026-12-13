@@ -1196,9 +1196,53 @@
     </form>
   </section>
 
+  {# The share link is the front door with a referral stub, NOT this page. A
+     neighbour who follows it gets their own empty workspace; nothing here --
+     the quotes, the prices, the contractors, the email -- travels with it. #}
+  <section class="blk" id="share">
+    <h2>Send this to a neighbor</h2>
+    <p class="sub">Whoever re-roofed near you is getting the same three quotes you
+      did. This link opens the tool for them &mdash; it does not show them yours.</p>
+    <div class="ne-row" style="margin-top:12px">
+      <input class="ti" id="shareurl" value="{{ share_url }}" readonly
+             aria-label="Link to share" onclick="this.select()">
+      <button type="button" class="btn cta-gold" id="sharebtn">Copy link</button>
+    </div>
+    <p class="sub" style="margin-top:10px" id="sharenote" hidden>Copied.</p>
+  </section>
+
 </div>
 
 <script>
+// Copy, or hand off to the phone's own share sheet where there is one -- that
+// is where texting a neighbour actually happens. Both paths fall back to the
+// input, which is selectable and readable with no JavaScript at all.
+(function () {
+  var btn = document.getElementById('sharebtn'),
+      box = document.getElementById('shareurl'),
+      note = document.getElementById('sharenote');
+  if (!btn || !box) return;
+  var msg = "I'm comparing roofing quotes with this - it's free and it shows "
+          + "what each quote leaves out: " + box.value;
+  btn.addEventListener('click', function () {
+    if (navigator.share) {
+      navigator.share({text: msg, url: box.value}).catch(function () {});
+      return;
+    }
+    box.select();
+    var done = function () {
+      if (note) { note.hidden = false; }
+      btn.textContent = 'Copied';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(box.value).then(done, function () {});
+      return;
+    }
+    try { document.execCommand('copy'); done(); } catch (e) {}
+  });
+  if (navigator.share) { btn.textContent = 'Share link'; }
+})();
+
 // Dictation uses the browser's own speech engine: no key, no account, and no
 // audio of ours leaves the phone. The button only appears where it works, so
 // nobody is shown a control that does nothing; everyone else types, which was

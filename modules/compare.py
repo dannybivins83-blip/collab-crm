@@ -1024,6 +1024,13 @@ def landing():
     except Exception:
         pass
     _log("compare_view")
+    # A homeowner who hands this page to a neighbour appends their own
+    # workspace stub as ?ref=. Nothing about them is exposed by it -- it is
+    # eight characters of a token that opens nothing on its own -- but it
+    # is the only way to tell word of mouth apart from search.
+    _ref = (request.args.get("ref") or "")[:16]
+    if _ref:
+        _log("compare_ref_visit", "/?ref=" + _ref)
     # portal_base's footer links these; without them the anchors render
     # href="" and silently go nowhere.
     # The page shows a handful of real questions rather than the whole sheet:
@@ -1246,6 +1253,17 @@ def project(token):
     except Exception:
         pass
     _log("compare_project", "/c/<token>")
+    # The share link points at the front door, never at this page: the
+    # neighbour gets the tool, not this homeowner's quotes. On the demo
+    # host "/" IS the front door and /compare 301s to it, so send people
+    # straight to the URL that answers.
+    try:
+        from modules.demos import _on_demo_host
+        _front = "/" if _on_demo_host() else "/compare"
+    except Exception:
+        _front = "/compare"
+    share_url = "%s%s?ref=%s" % (request.url_root.rstrip("/"), _front,
+                                 token[:8])
     rt = (p.get("roof_type") or "").strip().lower()
     show_all = request.args.get("all") == "1"
     view = []
@@ -1259,6 +1277,7 @@ def project(token):
     reading = [u for u in uploads if (u.get("status") or "") == "queued"]
     return render_template(
         "compare_project.html", beacon_kind="homeowner_workspace",
+        share_url=share_url,
         p=p, quotes=view, reading=len(reading),
         dupes=sum(len(g) - 1 for g in duplicate_groups(quotes)),
         scores=scoreboard(quotes, rt), detail=disagreement_detail(quotes, rt),
